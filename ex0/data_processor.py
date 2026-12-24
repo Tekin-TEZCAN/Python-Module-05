@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # *************************************************************************** #
 #                                                                             #
 #                                                         :::      ::::::::   #
@@ -6,7 +7,7 @@
 #   By: ttezcan <ttezcan@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/08/17 20:08:22 by ttezcan            #+#    #+#             #
-#   Updated: 2026/09/03 19:52:52 by ttezcan           ###   ########.fr       #
+#   Updated: 2026/09/16 19:16:11 by ttezcan           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
@@ -45,9 +46,6 @@ class NumericProcessor(DataProcessor):
     def __init__(self) -> None:
         super().__init__()
 
-    def output(self) -> tuple[int, str]:
-        return super().output()
-
     def validate(self, data: Any) -> bool:
         self.validation = True
         value = False
@@ -61,18 +59,17 @@ class NumericProcessor(DataProcessor):
             value = True
         return value
 
-    def ingest(self, data:
-               Any) -> None:
+    def ingest(self, data: int | float | list[int | float]) -> None:
         if self.validation is False:
             raise TypeError
         if type(data) is list:
             for i in data:
                 if self.validate(i):
-                    self.data_holder[self.rank] = i
+                    self.data_holder[self.rank] = str(i)
                     self.rank += 1
                 self.validation = False
         elif self.validate(data):
-            self.data_holder[self.rank] = data
+            self.data_holder[self.rank] = str(data)
             self.rank += 1
             self.validation = False
         else:
@@ -82,9 +79,6 @@ class NumericProcessor(DataProcessor):
 class TextProcessor(DataProcessor):
     def __init__(self) -> None:
         super().__init__()
-
-    def output(self) -> tuple[int, str]:
-        return super().output()
 
     def validate(self, data: Any) -> bool:
         self.validation = True
@@ -99,18 +93,17 @@ class TextProcessor(DataProcessor):
             value = True
         return value
 
-    def ingest(self, data:
-               Any) -> None:
+    def ingest(self, data: str | list[str]) -> None:
         if self.validation is False:
             raise TypeError
         if type(data) is list:
             for i in data:
                 if self.validate(i):
-                    self.data_holder[self.rank] = i
+                    self.data_holder[self.rank] = str(i)
                     self.rank += 1
                 self.validation = False
         elif self.validate(data):
-            self.data_holder[self.rank] = data
+            self.data_holder[self.rank] = str(data)
             self.rank += 1
             self.validation = False
         else:
@@ -120,9 +113,6 @@ class TextProcessor(DataProcessor):
 class LogProcessor(DataProcessor):
     def __init__(self) -> None:
         super().__init__()
-
-    def output(self) -> tuple[int, str]:
-        return super().output()
 
     def validate(self, data: Any) -> bool:
         self.validation = True
@@ -137,18 +127,22 @@ class LogProcessor(DataProcessor):
             value = True
         return value
 
-    def ingest(self, data:
-               Any) -> None:
+    def ingest(self, data: dict[str, str] | list[dict[str, str]]) -> None:
         if self.validation is False:
             raise TypeError
-        if type(data) is list:
+        if isinstance(data, list):
             for i in data:
                 if self.validate(i):
-                    self.data_holder[self.rank] = i
+                    self.data_holder[self.rank] = (
+                        f"{list(i.items())[0][1]}: {list(i.items())[1][1]}"
+                    )
                     self.rank += 1
                 self.validation = False
         elif self.validate(data):
-            self.data_holder[self.rank] = data
+            data.items()
+            self.data_holder[self.rank] = (
+                f"{list(data.items())[0][1]}: {list(data.items())[1][1]}"
+            )
             self.rank += 1
             self.validation = False
         else:
@@ -165,17 +159,19 @@ def main() -> None:
         print(f"{te}")
     try:
         print(
-            f"Trying the validate input 'Hello': {numproc.validate('Hello')}")
+            f"Trying the validate input 'Hello': {numproc.validate('Hello')}"
+        )
     except TypeError as te:
         print(f"{te}")
     try:
         print(
-            "Test invalid ingestion of string 'foo' without prior validation:")
-        numproc.ingest('foo')
+            "Test invalid ingestion of string 'foo' without prior validation:"
+        )
+        numproc.ingest("foo")
     except TypeError as te:
         print(f"{te}")
     try:
-        proccess_data_int = [1, 2, 3, 4, 5]
+        proccess_data_int: list[int | float] = [1, 2, 3, 4, 5]
         print(f"Processing data: {proccess_data_int}")
         numproc.ingest(proccess_data_int)
         print("Extracting 3 values...")
@@ -192,7 +188,7 @@ def main() -> None:
     except TypeError as te:
         print(f"{te}")
     try:
-        proccess_data_str = ['Hello', '42', 'World']
+        proccess_data_str = ["Hello", "42", "World"]
         print(f"Processing data: {proccess_data_str}")
         txtproc.ingest(proccess_data_str)
         print("Extracting 1 values...")
@@ -206,14 +202,15 @@ def main() -> None:
     logproc = LogProcessor()
     print(f"Trying to validate input 'Hello': {logproc.validate('Hello')}")
     proccess_data_log = [
-        {'log_level': 'NOTICE', 'log_message': 'Connection to server'}, {
-            'log_level': 'ERROR', 'log_message': 'Unauthorized access!!'}]
+        {"log_level": "NOTICE", "log_message": "Connection to server"},
+        {"log_level": "ERROR", "log_message": "Unauthorized access!!"},
+    ]
+    print(f"Processing data: {proccess_data_log}")
     logproc.ingest(proccess_data_log)
     print("Extracting 2 values...")
     try:
         for i in range(2):
-            print(
-                f"Log entry {i}: {logproc.output()[1]}")
+            print(f"Log entry {i}: {logproc.output()[1]}")
     except TypeError as te:
         print(f"{te}")
 

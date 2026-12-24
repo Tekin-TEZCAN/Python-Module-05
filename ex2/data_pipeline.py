@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # *************************************************************************** #
 #                                                                             #
 #                                                         :::      ::::::::   #
@@ -6,7 +7,7 @@
 #   By: ttezcan <ttezcan@student.42istanbul.com.tr> +#+  +:+       +#+        #
 #                                                 +#+#+#+#+#+   +#+           #
 #   Created: 2026/08/17 20:08:22 by ttezcan            #+#    #+#             #
-#   Updated: 2026/09/05 19:12:57 by ttezcan           ###   ########.fr       #
+#   Updated: 2026/09/16 19:17:50 by ttezcan           ###   ########.fr       #
 #                                                                             #
 # *************************************************************************** #
 
@@ -45,10 +46,8 @@ class NumericProcessor(DataProcessor):
     def __init__(self) -> None:
         super().__init__()
 
-    def output(self) -> tuple[int, str]:
-        return super().output()
-
     def validate(self, data: Any) -> bool:
+        self.validation = True
         value = False
         if isinstance(data, list):
             for i in data:
@@ -56,24 +55,21 @@ class NumericProcessor(DataProcessor):
                     value = True
                 else:
                     return False
-            self.validation = True
-        elif type(data) is int or type(data) is float:
+        if type(data) is int or type(data) is float:
             value = True
-            self.validation = True
         return value
 
-    def ingest(self, data:
-               Any) -> None:
+    def ingest(self, data: int | float | list[int | float]) -> None:
         if self.validation is False:
             raise TypeError
         if type(data) is list:
             for i in data:
                 if self.validate(i):
-                    self.data_holder[self.rank] = i
+                    self.data_holder[self.rank] = str(i)
                     self.rank += 1
                 self.validation = False
         elif self.validate(data):
-            self.data_holder[self.rank] = data
+            self.data_holder[self.rank] = str(data)
             self.rank += 1
             self.validation = False
         else:
@@ -84,10 +80,8 @@ class TextProcessor(DataProcessor):
     def __init__(self) -> None:
         super().__init__()
 
-    def output(self) -> tuple[int, str]:
-        return super().output()
-
     def validate(self, data: Any) -> bool:
+        self.validation = True
         value = False
         if isinstance(data, list):
             for i in data:
@@ -95,24 +89,21 @@ class TextProcessor(DataProcessor):
                     value = True
                 else:
                     return False
-            self.validation = True
         if type(data) is str:
             value = True
-            self.validation = True
         return value
 
-    def ingest(self, data:
-               Any) -> None:
+    def ingest(self, data: str | list[str]) -> None:
         if self.validation is False:
             raise TypeError
         if type(data) is list:
             for i in data:
                 if self.validate(i):
-                    self.data_holder[self.rank] = i
+                    self.data_holder[self.rank] = str(i)
                     self.rank += 1
                 self.validation = False
         elif self.validate(data):
-            self.data_holder[self.rank] = data
+            self.data_holder[self.rank] = str(data)
             self.rank += 1
             self.validation = False
         else:
@@ -123,10 +114,8 @@ class LogProcessor(DataProcessor):
     def __init__(self) -> None:
         super().__init__()
 
-    def output(self) -> tuple[int, str]:
-        return super().output()
-
     def validate(self, data: Any) -> bool:
+        self.validation = True
         value = False
         if isinstance(data, list):
             for i in data:
@@ -134,25 +123,26 @@ class LogProcessor(DataProcessor):
                     value = True
                 else:
                     return False
-                self.validation = True
         if type(data) is dict:
-            self.validation = True
             value = True
         return value
 
-    def ingest(self, data:
-               Any) -> None:
+    def ingest(self, data: dict[str, str] | list[dict[str, str]]) -> None:
         if self.validation is False:
             raise TypeError
-        if type(data) is list:
+        if isinstance(data, list):
             for i in data:
                 if self.validate(i):
-                    self.data_holder[self.rank] = f"{i['log_level']}: "
-                    f"{i['log_message']}"
+                    self.data_holder[self.rank] = (
+                        f"{list(i.items())[0][1]}: {list(i.items())[1][1]}"
+                    )
                     self.rank += 1
                 self.validation = False
         elif self.validate(data):
-            self.data_holder[self.rank] = data
+            data.items()
+            self.data_holder[self.rank] = (
+                f"{list(data.items())[0][1]}: {list(data.items())[1][1]}"
+            )
             self.rank += 1
             self.validation = False
         else:
@@ -180,7 +170,7 @@ class JSONPlugin:
         print("{", end="")
         for index, i in enumerate(data):
             print(f'"item_{i[0]}": "{i[1]}"', end="")
-            if index < len(data)-1:
+            if index < len(data) - 1:
                 print(", ", end="")
         print("}")
 
@@ -203,7 +193,8 @@ class DataStream:
                     break
             if not handled:
                 print(
-                    f"DataStream error - Can't process element in stream: {i}")
+                    f"DataStream error - Can't process element in stream: {i}"
+                )
 
     def print_processors_stats(self) -> None:
         if self.processor:
@@ -211,7 +202,8 @@ class DataStream:
                 print(
                     f"{i.__class__.__name__}: total {i.rank} items processed,"
                     "remaining "
-                    f"{i.rank - i.output_rank} on processor")
+                    f"{i.rank - i.output_rank} on processor"
+                )
         else:
             raise TypeError("No processor found, no data")
 
@@ -245,12 +237,19 @@ def main() -> None:
     data_stream.register_processor(txtproc)
     data_stream.register_processor(logproc)
     print()
-    first_batch = ['Hello world', [3.14, -1, 2.71], [{'log_level': 'WARNING',
-                                                      'log_message':
-                                                      'Telnet access! Use ssh '
-                                                      'instead'}, {
-        'log_level': 'INFO', 'log_message': 'User wil is connected'}], 42,
-        ['Hi', 'five']]
+    first_batch = [
+        "Hello world",
+        [3.14, -1, 2.71],
+        [
+            {
+                "log_level": "WARNING",
+                "log_message": "Telnet access! Use ssh " "instead",
+            },
+            {"log_level": "INFO", "log_message": "User wil is connected"},
+        ],
+        42,
+        ["Hi", "five"],
+    ]
     print(f"Sending first batch of data stream: {first_batch}")
     data_stream.process_stream(first_batch)
     print()
@@ -263,12 +262,19 @@ def main() -> None:
     print("Send 3 processed data from each processor to a CSV plugin:\n")
     csv_plugin = CSVPlugin()
     data_stream.output_pipeline(3, csv_plugin)
-    second_batch = [21, ['I love AI', 'LLMs are wonderful', 'Stay healthy'],
-                    [{'log_level': 'ERROR', 'log_message': '500 server crash'},
-                    {'log_level': 'NOTICE', 'log_message':
-                     'Certificate expires in 10 days'}],
-                    [32, 42, 64, 84, 128, 168],
-                    'World hello']
+    second_batch = [
+        21,
+        ["I love AI", "LLMs are wonderful", "Stay healthy"],
+        [
+            {"log_level": "ERROR", "log_message": "500 server crash"},
+            {
+                "log_level": "NOTICE",
+                "log_message": "Certificate expires in 10 days",
+            },
+        ],
+        [32, 42, 64, 84, 128, 168],
+        "World hello",
+    ]
     print(f"Send another batch of data: {second_batch}")
     data_stream.process_stream(second_batch)
     print()
